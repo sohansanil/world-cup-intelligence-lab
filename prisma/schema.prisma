@@ -1,0 +1,75 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Team {
+  id                     String          @id // e.g., T-01
+  slug                   String          @unique
+  name                   String
+  code                   String
+  confederation          String
+  titles                 Int             @default(0)
+  appearances            Int             @default(0)
+  wins                   Int             @default(0)
+  draws                  Int             @default(0)
+  losses                 Int             @default(0)
+  goalsFor               Int             @default(0)
+  goalsAgainst           Int             @default(0)
+  winRate                Float           @default(0)
+  goalDifferencePerMatch Float           @default(0)
+  peakElo                Float           @default(0)
+  titleScoreContribution Float           @default(0)
+  dominanceIndex         Float           @default(0)
+  cardImage              String?         // Optional fallback if we don't have custom art
+
+  homeMatches Match[] @relation("HomeTeam")
+  awayMatches Match[] @relation("AwayTeam")
+  historicalElo HistoricalElo[]
+}
+
+model Tournament {
+  id          String   @id // e.g., WC-1930
+  name        String
+  year        Int
+  hostCountry String
+  winner      String?  // Could be team name or ID
+  matches     Match[]
+}
+
+model Match {
+  id                String   @id // e.g., M-0001
+  tournamentId      String
+  tournament        Tournament @relation(fields: [tournamentId], references: [id])
+  matchDate         DateTime
+  stageName         String
+  
+  homeTeamId        String
+  homeTeam          Team     @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  
+  awayTeamId        String
+  awayTeam          Team     @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  
+  homeScore         Int
+  awayScore         Int
+  result            String
+  isExtraTime       Boolean  @default(false)
+  isPenaltyShootout Boolean  @default(false)
+
+  historicalElo     HistoricalElo[]
+}
+
+model HistoricalElo {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id])
+  date      DateTime
+  eloBefore Float
+  eloAfter  Float
+}
